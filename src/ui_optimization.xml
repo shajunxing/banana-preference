@@ -1,0 +1,127 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+    <Script file="ui_optimization.lua"/>
+    <Frame name="BananaUIOptimizationFrame" parent="UIParent" setAllPoints="true">
+        <Scripts>
+            <OnLoad function="BananaUIOptimizationFrame_OnLoad"/>
+            <OnEvent function="BananaUIOptimizationFrame_OnEvent"/>
+        </Scripts>
+    </Frame>
+	<GameTooltip name="BananaQuickSwitchSpecButtonTooltip" inherits="SharedTooltipTemplate" />
+    <Button name="BananaQuickSwitchSpecButtonTemplate" virtual="true">
+        <Size x="32" y="32"/>
+        <PushedTexture file="Interface\Buttons\UI-Quickslot-Depress"/>
+        <HighlightTexture file="Interface\Buttons\CheckButtonHilight" alphaMode="ADD"/>
+        <Layers>
+            <Layer level="BACKGROUND">
+                <Texture parentKey="Icon" setAllPoints="true">
+                </Texture>
+            </Layer>
+        </Layers>
+        <Scripts>
+            <OnEnter function="BananaQuickSwitchSpecButtonTemplate_OnEnter"/>
+            <OnLeave function="BananaQuickSwitchSpecButtonTemplate_OnLeave"/>
+        </Scripts>
+    </Button>
+    <Frame name="BananaQuickSwitchSpecFrame" parent="UIParent" frameLevel="150">
+        <Size x="1" y="1"/>
+        <Anchors>
+            <Anchor point="LEFT" relativeTo="MainActionBar" relativePoint="RIGHT" x="8"/>
+        </Anchors>
+        <Layers>
+            <Layer level="BACKGROUND">
+                <Texture parentKey="LootSpecIndicator" atlas="loottoast-arrow-orange" hidden="true">
+                    <Size x="21" y="25"/>
+                    <Anchors>
+                        <Anchor point="TOP" relativePoint="BOTTOM" x="32"/>
+                    </Anchors>
+                </Texture>
+            </Layer>
+        </Layers>
+        <Scripts>
+            <OnLoad function="BananaQuickSwitchSpecFrame_OnLoad"/>
+            <OnEvent function="BananaQuickSwitchSpecFrame_OnEvent"/>
+        </Scripts>
+    </Frame>
+    <Frame name="BananaCameraZoomFrame" parent="UIParent" frameLevel="150">
+        <Size x="64" y="32"/>
+        <Anchors>
+            <!-- MainActionBar.ActionBarPageNumber宽度18，间隙4 -->
+            <Anchor point="RIGHT" relativeTo="MainActionBar" relativePoint="LEFT" x="-26"/>
+        </Anchors>
+        <Scripts>
+            <!-- <OnLoad function="BananaCameraZoomFrame_OnLoad"/>
+            <OnUpdate function="BananaCameraZoomFrame_OnUpdate"/> -->
+        </Scripts>
+        <Frames>
+            <Button parentKey="ZoomOutButton">
+                <Size x="32" y="32"/>
+                <Anchors>
+                    <Anchor point="LEFT"/>
+                </Anchors>
+                <NormalTexture atlas="common-icon-zoomout"/>
+                <DisabledTexture atlas="common-icon-zoomout-disable"/>
+                <PushedTexture atlas="common-icon-zoomout" alpha="0.8"/>
+                <!-- <HighlightTexture atlas="dressingroom-itemborder-illusion"/> -->
+                <HighlightTexture atlas="talents-node-choiceflyout-square-yellow"/>
+                <!-- <HighlightTexture atlas="UI-HUD-ActionBar-IconFrame-Mouseover"/> -->
+                <Scripts>
+                    <OnClick>
+                        CameraZoomOut(100)
+                    </OnClick>
+                </Scripts>
+            </Button>
+            <Button parentKey="ZoomInButton">
+                <Size x="32" y="32"/>
+                <Anchors>
+                    <!-- relativeKey貌似有BUG，"Unknown: anchored to itself: ZoomOutButton"，暴雪自己代码里也没用过 -->
+                    <Anchor point="LEFT" x="32"/>
+                </Anchors>
+                <NormalTexture atlas="common-icon-zoomin"/>
+                <DisabledTexture atlas="common-icon-zoomin-disable"/>
+                <PushedTexture atlas="common-icon-zoomin" alpha="0.8"/>
+                <HighlightTexture atlas="talents-node-choiceflyout-square-yellow"/>
+                <Scripts>
+                    <OnClick>
+                        CameraZoomIn(100)
+                    </OnClick>
+                </Scripts>
+            </Button>
+        </Frames>
+    </Frame>
+    <Button name="BananaToggleFullscreenButton" parent="UIParent">
+        <!-- 参考ChatFrameMenuButton -->
+		<Size x="32" y="32"/>
+        <Anchors>
+            <Anchor point="TOPRIGHT" y="-48"/>
+        </Anchors>
+		<NormalTexture file="Interface\ChatFrame\UI-ChatIcon-Maximize-Up"/>
+		<PushedTexture file="Interface\ChatFrame\UI-ChatIcon-Maximize-Down"/>
+		<HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD"/>
+        <!-- <NormalTexture atlas="common-icon-move"/>
+        <DisabledTexture atlas="common-icon-move-disable"/>
+        <PushedTexture atlas="common-icon-move" alpha="0.8"/>
+        <HighlightTexture atlas="talents-node-choiceflyout-square-yellow"/> -->
+        <Scripts>
+            <OnClick>
+                SetCVar("gxMaximize", GetCVar("gxMaximize") == "0" and "1" or "0")
+                UpdateWindow()
+            </OnClick>
+        </Scripts>
+    </Button>
+    <Button name="BananaTargetAchievementButton" parent="TargetFrame">
+		<Size x="32" y="40"/>
+        <Anchors>
+            <Anchor point="LEFT" relativePoint="RIGHT"/>
+        </Anchors>
+		<NormalTexture atlas="UI-HUD-MicroMenu-Achievements-Up"/>
+		<PushedTexture atlas="UI-HUD-MicroMenu-Achievements-Down"/>
+		<DisabledTexture atlas="UI-HUD-MicroMenu-Achievements-Disabled"/>
+		<HighlightTexture atlas="UI-HUD-MicroMenu-Achievements-Mouseover"/>
+        <Scripts>
+            <OnLoad function="BananaTargetAchievementButton_OnLoad"/>
+            <OnEvent function="BananaTargetAchievementButton_OnEvent"/>
+            <OnClick function="BananaTargetAchievementButton_OnClick"/>
+        </Scripts>
+    </Button>
+</Ui>

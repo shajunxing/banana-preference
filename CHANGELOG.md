@@ -1,6 +1,82 @@
-# NEXT
+# 2026.12.03
+
+- Updated to 12.1.7
+
+# 2026.10.15
+
+- Updated to 12.1.5
+
+# 2026.08.16
+
+- Minor bug fixes
+
+# 2026.08.15
+
+- Improved quick swich spec buttons
+
+# 2026.08.13
+
+- Updated to 12.1.0
+- Removed default tooltip's fade out effect
+
+# 2026.06.20
+
+- Updated to 12.0.7
+
+# 2026.05.20
+
+- Updated to 12.0.5
+- Added displaying uncollected icon on xp bonus housing decor from merchant panel
+- Added buttons for quickly switching spec and zooming camera
+- Removed components incompatible with midnight version, fuck secret value, why would't you just remove those fucking api but adding pile of shit to disgust us?
+- Merged [Banana Private](https://www.curseforge.com/wow/addons/banana-private) components, tired of maintaining two projects that nobody interested, these are for my own use, just don't touch it.
+
+# 2025.12.06
+
+- Bugfix (some chat api changed)
+
+# 2025.12.04
+
+- Update to 11.2.7
+- Improved recover corpse button, now shows recovery delay
+
+# 2025.10.17
+
+- Added unlearned infomation for "consumable" transmog items
+
+# 2025.10.09
+
+- Update to 11.2.5
+
+# 2025.08.08
+
+- Removed crosshair
+- Added custom button of recovering corpse
+
+# 2025.08.07
+
+- Update to 11.2.0
+
+# 2025.06.19
+
+- Update to 11.1.7
+
+# 2025.04.29
+
+- Although "addonProfilerEnabled" is no longer available, addon profiler is still forcibly disabled
+
+# 2025.04.29
+
+- Update to 11.1.5
+
+# 2025.02.27
+
+- Update to 11.1.0
+
+# 2024.12.19
 
 - Block other party players' loot, say, yell, emote, wisper, and other spams
+- Update to 11.0.7
 
 # 2024.10.26
 
@@ -32,36 +108,3 @@
 
 - First commit
 
-# NEXT
-
-- 屏蔽队伍里其他玩家的拾取、说话、大喊、表情、密语等垃圾信息
-
-# 2024.10.26
-
-- 屏蔽无头骑士的语音
-
-# 2024.10.24
-
-- 更新到110005
-
-# 2024.09.18
-
-- 在角色面板增加伤害和移动速度的显示
-
-# 2024.09.07
-
-- 在联合的大包和分开的小包上添加“售卖全部”按钮，可以一键安全地售卖包内所有物品，并且可以随时关闭背包来取消售卖过程
-- 增大邮件提醒图标
-
-# 2024.08.15
-
-- 更新到110002
-
-# 2024.08.06
-
-- 十字准线置于姓名板后面
-- 增加对目标和焦点的低血量监控
-
-# 2024.08.05
-
-- 第一次提交

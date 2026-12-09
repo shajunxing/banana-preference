@@ -1,9 +1,15 @@
-## Interface: 110005
+## Interface: 120107
 ## Title: |cFFFFFF00Banana Preference|r
 ## Title-zhCN: |cFFFFFF00香蕉偏好|r
 ## Notes: |cFF00FF66Game UI Simplification And Enhancement|r
 ## Notes-zhCN: |cFF00FF66游戏界面的精简和增强|r
-## Version: 2.0.0
+## Version: 3.1
 ## IconTexture: Interface\Icons\INV_Misc_Food_23
 
-Src\Main.xml
+src\hud.xml
+src\ui_simplification.xml
+src\bags.xml
+src\items.xml
+src\debug.xml
+src\ui_optimization.xml
+src\control_panel.xml

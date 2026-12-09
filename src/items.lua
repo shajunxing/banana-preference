@@ -1,112 +1,33 @@
--- 物品信息，取代Item、ItemLocation等table，避免内存浪费，使用item_link能获取更精确的信息
-local function get_item_inventory_type(item_link)
-    -- print(C_Item.GetItemInventoryTypeByID(item_link), select(9, GetItemInfo(item_link)))
-    return C_Item.GetItemInventoryTypeByID(item_link)
-end
-local function get_item_level(item_link)
-    -- print(item_link, C_Item.GetDetailedItemLevelInfo(item_link))
-    return C_Item.GetDetailedItemLevelInfo(item_link)
-end
-local function get_item_quality(item_link)
-    return C_Item.GetItemQualityByID(item_link)
-end
-local function does_item_exist(item_link)
-    return C_Item.DoesItemExistByID(item_link)
-end
-local function get_item_id(item_link)
-    local item_id = C_Item.GetItemInfoInstant(item_link)
-    return item_id
-end
+local get_item_inventory_type = C_Item.GetItemInventoryTypeByID
+local get_item_quality = C_Item.GetItemQualityByID
+local does_item_exist = C_Item.DoesItemExistByID
+local get_item_id = C_Item.GetItemInfoInstant
 local function on_item_load(item_link, callback)
     -- 加入判断item_link合法性，调用方就无需判断了
     if item_link and does_item_exist(item_link) then
         ItemEventListener:AddCallback(get_item_id(item_link), callback)
     end
 end
-local function for_each_bag_item(callback)
-    for bag_id = 0, 4 do
-        local num_slots = C_Container.GetContainerNumSlots(bag_id)
-        if num_slots and num_slots > 0 then
-            for slot_index = 1, num_slots do
-                local item_link = C_Container.GetContainerItemLink(bag_id, slot_index)
-                if item_link then
-                    callback(bag_id, slot_index, item_link)
-                end
-            end
-        end
+
+local item_location = ItemLocation:CreateEmpty() -- 避免内存浪费
+local item_location_bag = 1
+local item_location_equipped = 2
+local function get_item_level(item_link, ...) -- 12.0只有自己包里的和身上的才能通过itemlocation准确读到
+    local loc = select(1, ...)
+    if loc == item_location_bag then
+        item_location:SetBagAndSlot(select(2, ...), select(3, ...))
+        return C_Item.GetCurrentItemLevel(item_location)
+    elseif loc == item_location_equipped then
+        item_location:SetEquipmentSlot(select(2, ...))
+        return C_Item.GetCurrentItemLevel(item_location)
+    else
+        return C_Item.GetDetailedItemLevelInfo(item_link)
     end
 end
-
--- 从战团银行存钱时自动填写背包中的金币数量
--- Automatically fills in number of gold coins in backpack when depositing money from account bank
-StaticPopupDialogs['BANK_MONEY_DEPOSIT'].OnShow = function(self) -- 参见StaticPopup_OnShow，OnShow是可用的
-    MoneyInputFrame_SetCopper(self.moneyInputFrame, GetMoney())
-end
--- 注意，经测试，试玩账号取钱必须注意，超过1000金币的都会被吃掉，此处加上警告
--- 有时候对话框里的金额会发生异常无法输入，估计是GetRestrictedAccountData()返回错误的值导致，这里改为放在PLAYER_LOGIN之后执行
-BananaOnLoggedIn(
-    function()
-        if IsTrialAccount() or IsVeteranTrialAccount() or IsRestrictedAccount() then
-            StaticPopupDialogs['BANK_MONEY_WITHDRAW'].showAlert = true
-            local _, max_carry, _ = GetRestrictedAccountData()
-            local fmt = GetLocale() == 'zhCN' and '注意：试玩账号持有上限为 %s，超出部分将被系统吞掉！' or 'Note: The maximum amount held by trial account is %s, excess amount will be swallowed by the system!'
-            StaticPopupDialogs['BANK_MONEY_WITHDRAW'].text = '|cffff3366' .. string.format(fmt, GetMoneyString(max_carry, true)) .. '|r|n' .. BANK_MONEY_WITHDRAW_PROMPT
-            BananaHookStaticPopup(
-                'BANK_MONEY_WITHDRAW',
-                function(which, dialog)
-                    -- 参见 Interface\AddOns\Blizzard_MoneyFrame\Mainline\MoneyInputFrame.lua:122
-                    local moneyFrame = dialog.moneyInputFrame
-                    dialog.moneyInputFrame.onValueChangedFunc = function()
-                        local max_widhdraw = max_carry - GetMoney()
-                        if MoneyInputFrame_GetCopper(moneyFrame) > max_widhdraw then
-                            MoneyInputFrame_SetCopper(moneyFrame, max_widhdraw)
-                        end
-                        -- print(moneyFrame.expectChanges)
-                    end
-                end
-            )
-        end
-    end
-)
-
--- 一键存放所有钱币至战团银行
-BANANA_BANK_DEPOSIT_ALL_MONEY_BUTTON_LABEL = GetLocale() == 'zhCN' and '存放钱币' or 'Deposit money'
-BANANA_BANK_DEPOSIT_ALL_MONEY_BUTTON_TOOLTIP = GetLocale() == 'zhCN' and '存放全部钱币至战团银行' or 'Deposit all money to account bank'
-function BananaBankDepositAllMoneyButton_OnClick(self)
-    C_Bank.DepositMoney(Enum.BankType.Account, GetMoney())
-end
-BankFrameMoneyFrame:SetPoint('BOTTOMRIGHT', -115, 8)
-BankFrameMoneyFrameBorder:SetPoint('BOTTOMRIGHT', -118, 6)
-BankFrameMoneyFrameBorder:SetPoint('TOPLEFT', BankSlotsFrame, 'BOTTOMLEFT', 90, 25)
-
--- 自动修理和售卖垃圾
-local function sell_junk()
-    for_each_bag_item(
-        function(bag_id, slot_index, item_link)
-            if C_Item.GetItemQualityByID(item_link) == 0 then
-                C_Container.UseContainerItem(bag_id, slot_index)
-            end
-        end
-    )
-end
-MerchantFrame:HookScript(
-    'OnShow',
-    function(self)
-        if CanMerchantRepair() then
-            if IsInGuild() and CanGuildBankRepair() then
-                RepairAllItems(true)
-            end
-            RepairAllItems(false)
-        end
-        sell_junk()
-    end
-)
--- 修改售卖垃圾按钮，跳过确认，且原方法太危险，C_MerchantFrame.SellAllJunkItems会无法购回
-MerchantSellAllJunkButton:SetScript('OnClick', sell_junk)
 
 -- 增强物品显示
 -- Enhanced Item Display
-local overlayed_item_buttons = {}
+local overlayed_item_buttons = {} -- 不改变button，避免taint
 local function item_button_prepare(button, more)
     if not overlayed_item_buttons[button] then
         local overlay = CreateFrame('FRAME', nil, button)
@@ -117,7 +38,7 @@ local function item_button_prepare(button, more)
         ilvlbg:SetPoint('TOPRIGHT', -2, -2)
         ilvlbg:Hide()
         local ilvl = overlay:CreateFontString(nil, 'OVERLAY', 'Number16Font')
-        ilvl:SetPoint('TOPRIGHT', -2, -2)
+        ilvl:SetPoint('CENTER', ilvlbg)
         ilvl:SetJustifyH('RIGHT')
         ilvl:Hide()
         local ilvlup = overlay:CreateTexture(nil, 'OVERLAY')
@@ -125,15 +46,22 @@ local function item_button_prepare(button, more)
         ilvlup:SetPoint('TOPLEFT', 2, -2)
         ilvlup:SetAtlas('poi-door-arrow-up') -- MiniMap-PositionArrowUp?
         ilvlup:Hide()
+        local mogbg = overlay:CreateTexture(nil, 'BACKGROUND')
+        mogbg:SetColorTexture(0, 0, 0)
+        mogbg:SetSize(16, 16)
+        mogbg:SetPoint('BOTTOMRIGHT', -2, 2)
+        mogbg:Hide()
         local mog = overlay:CreateTexture(nil, 'OVERLAY')
+        mog:SetAtlas('UF-RogueCP-BG-AnimaGlow')
         mog:SetSize(16, 16)
-        mog:SetPoint('BOTTOMRIGHT', -2, 2)
+        mog:SetPoint('CENTER', mogbg)
         mog:Hide()
         overlayed_item_buttons[button] = {
             overlay = overlay,
             ilvlbg = ilvlbg,
             ilvl = ilvl,
             ilvlup = ilvlup,
+            mogbg = mogbg,
             mog = mog
         }
         if more then
@@ -147,10 +75,11 @@ local function item_button_hide_all(button)
         overlayed_item_buttons[button].ilvlbg:Hide()
         overlayed_item_buttons[button].ilvl:Hide()
         overlayed_item_buttons[button].ilvlup:Hide()
+        overlayed_item_buttons[button].mogbg:Hide()
         overlayed_item_buttons[button].mog:Hide()
     end
 end
-local function item_button_show_ilvl(button, item_link)
+local function item_button_show_ilvl(button, item_link, ...)
     -- https://wowpedia.fandom.com/wiki/Enum.InventoryType
     -- 不是GetItemInventoryType()
     -- local inventory_type = get_item_inventory_type(item_link)
@@ -161,7 +90,7 @@ local function item_button_show_ilvl(button, item_link)
     if not (class_id == 2 or class_id == 4 or (class_id == 3 and subclass_id == 11)) then
         return
     end
-    local level = get_item_level(item_link)
+    local level = get_item_level(item_link, ...)
     if not level then
         return
     end
@@ -188,45 +117,9 @@ local function item_button_show_ilvl(button, item_link)
     entry.ilvl:SetTextColor(r, g, b)
     entry.ilvl:Show()
     entry.ilvlbg:SetSize(entry.ilvl:GetSize())
+    entry.ilvlbg:SetColorTexture(r / 8, g / 8, b / 8)
     entry.ilvlbg:Show()
 end
--- 角色面板
-hooksecurefunc(
-    'PaperDollItemSlotButton_Update',
-    function(button)
-        item_button_hide_all(button)
-        local slot_id = button:GetID()
-        if slot_id < 1 or slot_id > 19 then
-            return
-        end
-        local item_link = GetInventoryItemLink('player', slot_id)
-        on_item_load(
-            item_link,
-            function()
-                item_button_show_ilvl(button, item_link)
-            end
-        )
-    end
-)
--- 目标角色面板
-UIParentLoadAddOn('Blizzard_InspectUI')
-hooksecurefunc(
-    'InspectPaperDollItemSlotButton_Update',
-    function(button)
-        item_button_hide_all(button)
-        local slot_id = button:GetID()
-        if slot_id < 1 or slot_id > 19 then
-            return
-        end
-        local item_link = GetInventoryItemLink(InspectFrame.unit, slot_id)
-        on_item_load(
-            item_link,
-            function()
-                item_button_show_ilvl(button, item_link)
-            end
-        )
-    end
-)
 local function show_ilvlup(button, r, g, b)
     local entry = item_button_prepare(button)
     entry.ilvlup:SetVertexColor(r, g, b)
@@ -247,7 +140,7 @@ for inv_type = 0, 28 do
     end
 end
 -- print(T.ToString(inv_type_to_slot_id))
-local function item_button_show_ilvlup(button, item_link)
+local function item_button_show_ilvlup(button, item_link, ...)
     -- https://warcraft.wiki.gg/wiki/Enum.InventoryType
     local inv_type = get_item_inventory_type(item_link)
     -- print(inv_type)
@@ -255,17 +148,8 @@ local function item_button_show_ilvlup(button, item_link)
     if not slot_ids then
         return
     end
-    local _, source_id = C_TransmogCollection.GetItemInfo(item_link)
-    local can_collect = true
-    if source_id then
-        _, can_collect = C_TransmogCollection.PlayerCanCollectSource(source_id)
-    end
-    if not can_collect then
-        -- print("本职业无法幻化的")
-        return
-    end
-    local item_level = get_item_level(item_link)
-    local min_level_required = item_link and select(5, GetItemInfo(item_link))
+    local item_level = get_item_level(item_link, ...)
+    local min_level_required = item_link and select(5, C_Item.GetItemInfo(item_link))
     -- print(item_level, min_level_required)
     local r, g, b = 1, 1, 1
     if min_level_required and min_level_required > UnitLevel('player') then
@@ -279,7 +163,7 @@ local function item_button_show_ilvlup(button, item_link)
             on_item_load(
                 equipped,
                 function()
-                    if get_item_level(equipped) < item_level then
+                    if get_item_level(equipped, item_location_equipped, slot_id) < item_level then
                         show_ilvlup(button, r, g, b)
                     end
                 end
@@ -287,15 +171,15 @@ local function item_button_show_ilvlup(button, item_link)
         end
     end
 end
-local know_appearance_tex = 'Interface/AddOns/BananaPreference/Res/KnowAppearance.tga'
-local unknown_tex = 'Interface/AddOns/BananaPreference/Res/Unknown.tga'
-local unknowable_tex = 'Interface/AddOns/BananaPreference/Res/Unknowable.tga'
+local know_appearance_tex = 1
+local unknowable_tex = 2
+local unknown_tex = 3
 -- C_TransmogCollection.GetItemInfo(item_link)有可能返回两个nil，比如11.0前夕的物品，在canimogit插件里也提及了，这里增加一个用tooltip的方式，但是注意，内存占用会很高，打开几次背包和商人界面就涨到七八兆
 CreateFrame('GameTooltip', 'BananaMogScanner', nil, 'GameTooltipTemplate') -- 必须取名，否则读到的是text是nil
 BananaMogScanner:SetOwner(WorldFrame, 'ANCHOR_NONE') -- 必须，否则读到的是text是nil
 local function get_item_mog_tex(item_link)
     local item_id, _, _, _, _, item_type, item_sub_type = C_Item.GetItemInfoInstant(item_link)
-    -- print(item_link, item_type, item_sub_type)
+    -- print(item_id, item_link, item_type, item_sub_type)
     if C_ToyBox.GetToyInfo(item_id) then
         -- 玩具
         if PlayerHasToy(item_id) then
@@ -384,8 +268,57 @@ local function get_item_mog_tex(item_link)
                 return nil
             end
         end
+    elseif item_type == 0 and item_sub_type == 8 then
+        -- 可学习（consumable）的幻化物品
+        local set_id = C_Item.GetItemLearnTransmogSet(item_id)
+        -- print("set_id=", set_id)
+        if not set_id then
+            -- 不是幻化物品
+            return nil
+        end
+        -- 会有set_info为nil的情形，比如德拉诺时光奖励set_id = 4239 4241
+        local set_info = C_TransmogSets.GetSetInfo(set_id)
+        -- print("set_info=", set_info)
+        if set_info then
+            -- print("set_info.collected=", set_info.collected)
+            if set_info.collected then
+                return nil
+            end
+        end
+        -- 会有部分已学会但collected = false
+        -- 当然了下面的代码拉出来单用，也会有部分已学会但all_collected = false
+        local source_ids = C_TransmogSets.GetAllSourceIDs(set_id)
+        if not source_ids then
+            return nil
+        end
+        local all_collected = true
+        for _, source_id in ipairs(source_ids) do
+            local source_info = C_TransmogCollection.GetSourceInfo(source_id)
+            if not source_info.isCollected then
+                all_collected = false
+                break
+            end
+        end
+        if all_collected then
+            return nil
+        else
+            return unknown_tex
+        end
+    elseif item_type == 20 and item_sub_type == 0 then -- 家宅装饰 housing decor
+        local info = C_HousingCatalog.GetCatalogEntryInfoByItem(item_link, true)
+        if info then -- 12.1.5 可能为nil，比如“机制上难辨真伪的佩佩”
+            print(item_id, item_link, info.firstAcquisitionBonus, info.quantity)
+            if info.firstAcquisitionBonus > 0 and info.quantity == 0 then
+                return unknown_tex
+            else
+                return nil
+            end
+        else
+            print(item_id, item_link, info)
+            return nil
+        end
     else
-        -- print(item_link, item_type, item_sub_type)
+        -- print(item_id, item_link, item_type, item_sub_type)
     end
 end
 local function item_button_show_mog(button, item_link)
@@ -394,9 +327,47 @@ local function item_button_show_mog(button, item_link)
         return
     end
     local entry = item_button_prepare(button)
-    entry.mog:SetTexture(tex)
+    entry.mogbg:Show()
     entry.mog:Show()
 end
+
+-- 角色面板
+hooksecurefunc(
+    'PaperDollItemSlotButton_Update',
+    function(button)
+        item_button_hide_all(button)
+        local slot_id = button:GetID()
+        if slot_id < 1 or slot_id > 19 then
+            return
+        end
+        local item_link = GetInventoryItemLink('player', slot_id)
+        on_item_load(
+            item_link,
+            function()
+                item_button_show_ilvl(button, item_link, item_location_equipped, slot_id)
+            end
+        )
+    end
+)
+-- 目标角色面板
+LoadAddOnWithErrorHandling('Blizzard_InspectUI')
+hooksecurefunc(
+    'InspectPaperDollItemSlotButton_Update',
+    function(button)
+        item_button_hide_all(button)
+        local slot_id = button:GetID()
+        if slot_id < 1 or slot_id > 19 then
+            return
+        end
+        local item_link = GetInventoryItemLink(InspectFrame.unit, slot_id)
+        on_item_load(
+            item_link,
+            function()
+                -- item_button_show_ilvl(button, item_link)
+            end
+        )
+    end
+)
 -- 背包，参见ContainerFrameMixin:UpdateItems()
 local function update_container_item(button)
     item_button_hide_all(button)
@@ -406,8 +377,8 @@ local function update_container_item(button)
     on_item_load(
         item_link,
         function()
-            item_button_show_ilvl(button, item_link)
-            item_button_show_ilvlup(button, item_link)
+            item_button_show_ilvl(button, item_link, item_location_bag, bag_id, slot_id)
+            item_button_show_ilvlup(button, item_link, item_location_bag, bag_id, slot_id)
             if not select(11, C_Container.GetContainerItemInfo(bag_id, slot_id)) then -- 未绑定
                 item_button_show_mog(button, item_link)
             end
@@ -421,18 +392,33 @@ local function update_container_frame(frame)
         update_container_item(button)
     end
 end
-for i = 1, 13 do
+for i = 1, NUM_CONTAINER_FRAMES do
     local frame = _G['ContainerFrame' .. i]
     hooksecurefunc(frame, 'UpdateItems', update_container_frame)
 end
 hooksecurefunc(ContainerFrameCombinedBags, 'UpdateItems', update_container_frame)
--- 银行界面，非银行背包
-hooksecurefunc(
-    'BankFrameItemButton_Update',
-    function(button)
-        if not button.isBag then
-            update_container_item(button)
+-- 银行
+local function parse_bank_panel_children(...)
+    for i = 1, select('#', ...) do
+        local child = select(i, ...)
+        if child.isInitialized then -- "isInitialized" indicate it is itembutton
+            -- patch to fit update_container_item() function
+            -- see BankPanelItemButtonMixin:RefreshItemInfo()
+            child.GetID = child.GetContainerSlotID
+            child.GetBagID = child.GetBankTabID
+            update_container_item(child)
+            if not child.hooked then
+                hooksecurefunc(child, 'Refresh', update_container_item)
+                child.hooked = true
+            end
         end
+    end
+end
+hooksecurefunc(
+    BankPanel,
+    'GenerateItemSlotsForSelectedTab',
+    function()
+        parse_bank_panel_children(BankPanel:GetChildren())
     end
 )
 -- 商人
@@ -478,31 +464,27 @@ hooksecurefunc(
 )
 -- 冒险指南
 -- LoadAddOn会在进入游戏出错（reload不出错）
-BananaOnAddonLoaded(
-    'Blizzard_EncounterJournal',
-    function()
-        hooksecurefunc(
-            EncounterJournal.encounter.info.LootContainer.ScrollBox,
-            'Update',
-            function(scrollBox)
-                scrollBox:ForEachFrame(
-                    function(button)
-                        item_button_hide_all(button)
-                        on_item_load(
-                            button.link,
-                            function()
-                                item_button_prepare(
-                                    button,
-                                    function(entry)
-                                        entry.overlay:ClearAllPoints()
-                                        entry.overlay:SetAllPoints(button.icon)
-                                    end
-                                )
-                                item_button_show_ilvl(button, button.link)
-                                item_button_show_ilvlup(button, button.link)
-                                item_button_show_mog(button, button.link)
+LoadAddOnWithErrorHandling('Blizzard_EncounterJournal')
+hooksecurefunc(
+    EncounterJournal.encounter.info.LootContainer.ScrollBox,
+    'Update',
+    function(scrollBox)
+        scrollBox:ForEachFrame(
+            function(button)
+                item_button_hide_all(button)
+                on_item_load(
+                    button.link,
+                    function()
+                        item_button_prepare(
+                            button,
+                            function(entry)
+                                entry.overlay:ClearAllPoints()
+                                entry.overlay:SetAllPoints(button.icon)
                             end
                         )
+                        item_button_show_ilvl(button, button.link)
+                        item_button_show_ilvlup(button, button.link)
+                        item_button_show_mog(button, button.link)
                     end
                 )
             end
@@ -510,7 +492,7 @@ BananaOnAddonLoaded(
     end
 )
 -- 专业技能面板
-UIParentLoadAddOn('Blizzard_Professions')
+LoadAddOnWithErrorHandling('Blizzard_Professions')
 hooksecurefunc(
     ProfessionsFrame.CraftingPage.RecipeList.ScrollBox,
     'Update',
@@ -575,7 +557,7 @@ hooksecurefunc(
     end
 )
 -- 训练师面板
-UIParentLoadAddOn('Blizzard_TrainerUI')
+LoadAddOnWithErrorHandling('Blizzard_TrainerUI')
 hooksecurefunc(
     ClassTrainerFrame.ScrollBox,
     'Update',
@@ -605,7 +587,7 @@ hooksecurefunc(
     end
 )
 -- 公会银行
-UIParentLoadAddOn('Blizzard_GuildBankUI')
+LoadAddOnWithErrorHandling('Blizzard_GuildBankUI')
 hooksecurefunc(
     GuildBankFrame,
     'Update',
@@ -632,7 +614,7 @@ hooksecurefunc(
     end
 )
 -- 拍卖行
-UIParentLoadAddOn('Blizzard_AuctionHouseUI')
+LoadAddOnWithErrorHandling('Blizzard_AuctionHouseUI')
 hooksecurefunc(
     AuctionHouseFrame.BrowseResultsFrame.ItemList.ScrollBox,
     'Update',
@@ -648,7 +630,7 @@ hooksecurefunc(
                     on_item_load(
                         item_id,
                         function()
-                            local _, item_link = GetItemInfo(item_id)
+                            local _, item_link = C_Item.GetItemInfo(item_id)
                             item_button_prepare(
                                 button,
                                 function(entry)
@@ -667,50 +649,3 @@ hooksecurefunc(
         )
     end
 )
-
--- “售卖全部”按钮
-BANANA_SELL_ALL_BUTTON_TOOLTIP = GetLocale() == 'zhCN' and '售卖全部' or 'Sell All'
-function BananaSellAllButtonTemplate_OnLoad(self)
-    local container_name = self:GetName():match('(ContainerFrame%d)SellAllButton')
-    local container = container_name and getglobal(container_name) or ContainerFrameCombinedBags
-    -- NineSlice的FrameLevel为500，TitleContainer为510在更前面
-    self:SetParent(container)
-    self:SetFrameLevel(520)
-    self:SetPoint('TOPLEFT', 36, -8)
-    -- container.TitleContainer.TitleText:SetJustifyH('RIGHT')
-end
-function BananaSellAllButtonTemplate_OnClick(self, button, down)
-    if not MerchantFrame:IsShown() then
-        return
-    end
-    -- 经过实测，ContainerFrame2-5的id是可变的，参考 Interface\AddOns\Blizzard_UIPanels_Game\Mainline\ContainerFrame.xml:289，真垃圾
-    local container = self:GetParent()
-    local from_bag_id, to_bag_id
-    if container == ContainerFrameCombinedBags then
-        from_bag_id, to_bag_id = 0, NUM_BAG_FRAMES
-    else
-        local id = container:GetID()
-        from_bag_id, to_bag_id = id, id
-    end
-    BananaAddTask(
-        coroutine.create(
-            function()
-                for bag_id = from_bag_id, to_bag_id do
-                    for slot_index = 1, C_Container.GetContainerNumSlots(bag_id) do
-                        if not (MerchantFrame:IsShown() and container:IsShown()) then
-                            print('Cancelled')
-                            return
-                        end
-                        local item_link = C_Container.GetContainerItemLink(bag_id, slot_index)
-                        if item_link then
-                            print('Sell', bag_id, slot_index, item_link)
-                            C_Container.UseContainerItem(bag_id, slot_index)
-                            coroutine.yield(0.2)
-                        end
-                    end
-                end
-                print('Done')
-            end
-        )
-    )
-end

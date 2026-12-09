@@ -1,0 +1,193 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+    <Script file="control_panel.lua"/>
+    <Include file="classes\druid.lua"/>
+    <Include file="classes\hunter.lua"/>
+    <Include file="classes\mage.lua"/>
+    <Include file="classes\rogue.lua"/>
+    <Include file="classes\death_knight.lua"/>
+    <Include file="classes\demon_hunter.lua"/>
+    <Include file="classes\paladin.lua"/>
+    <Include file="classes\shaman.lua"/>
+    <Include file="classes\priest.lua"/>
+    <Include file="classes\warrior.lua"/>
+    <Include file="classes\warlock.lua"/>
+    <Include file="classes\monk.lua"/>
+    <Include file="classes\evoker.lua"/>
+    <Button name="BananaControlPanelButton" frameStrata="MEDIUM" parent="QuickJoinToastButton">
+        <!-- 参考ChatFrameMenuButton -->
+		<Size x="32" y="32"/>
+		<Anchors>
+			<!-- <Anchor point="BOTTOM" relativeTo="ChatFrameChannelButton" relativePoint="TOP" x="0" y="0"/> -->
+			<Anchor point="TOP" relativePoint="BOTTOM" x="0" y="0"/>
+		</Anchors>
+		<NormalTexture file="Interface\FriendsFrame\UI-FriendsList-Large-Up"/>
+		<PushedTexture file="Interface\FriendsFrame\UI-FriendsList-Large-Down"/>
+		<HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD"/>
+        <Scripts>
+            <OnLoad function="BananaControlPanelButton_OnLoad"/>
+            <OnClick function="BananaControlPanelButton_OnClick"/>
+        </Scripts>
+    </Button>
+    <Font name="BananaGameFontBlue" inherits="GameFontNormal" virtual="true" >
+        <Color r="0.510" g="0.773" b="1.0"/>
+    </Font>
+    <Button name="BananaBlueButtonTemplate" virtual="true">
+        <Size x="110" y="25"/>
+        <NormalFont style="BananaGameFontBlue"/>
+        <HighlightFont style="GameFontHighlight"/>
+        <DisabledFont style="GameFontDisable"/>
+        <HighlightTexture file="Interface\FriendsFrame\UI-FriendsFrame-HighlightBar-Blue" alphaMode="ADD"/>
+    </Button>
+    <!-- 注意里面不能放Secure的东西，否则在战斗中面板的开关讲导致插件失效 -->
+    <!-- 父亲设置为UIParent才能正确地鼠标点击前置 -->
+    <Frame name="BananaControlPanel" inherits="TooltipBackdropTemplate" parent="UIParent" topLevel="true" enableMouse="true" hidden="true">
+        <Size x="370" y="145"/>
+        <Anchors>
+            <Anchor point="TOPLEFT" relativeTo="BananaControlPanelButton" relativePoint="TOPRIGHT"/>
+        </Anchors>
+		<Layers>
+			<Layer level="BORDER">
+				<FontString inherits="QuestFont_Huge" text="My Private Stuff. USE AT YOUR OWN RISK!">
+					<Anchors>
+						<Anchor point="BOTTOMLEFT" relativePoint="TOPLEFT"/>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+        <Frames>
+            <Button inherits="FloatingFrameCloseButtonDefaultAnchors"/>
+            <Button name="BananaCVarsPresetButton" inherits="BananaBlueButtonTemplate" text="cvars预设">
+                <Anchors>
+                    <Anchor point="TOPLEFT" x="30" y="-10"/>
+                </Anchors>
+                <Scripts>
+                    <OnLoad function="BananaCVarsPresetButton_OnLoad"/>
+                    <OnEvent function="BananaCVarsPresetButton_OnEvent"/>
+                    <OnClick function="BananaCVarsPresetButton_OnClick"/>
+                </Scripts>
+            </Button>
+            <Button name="BananaTalentPresetButton" inherits="BananaBlueButtonTemplate" text="天赋预设">
+                <Anchors>
+                    <Anchor point="LEFT" relativeTo="BananaCVarsPresetButton" relativePoint="RIGHT"/>
+                </Anchors>
+                <Scripts>
+                    <OnClick function="BananaTalentPresetButton_OnClick"/>
+                </Scripts>
+            </Button>
+            <Button name="BananaMacroPresetButton" inherits="BananaBlueButtonTemplate" text="宏预设">
+                <Anchors>
+                    <Anchor point="LEFT" relativeTo="BananaTalentPresetButton" relativePoint="RIGHT"/>
+                </Anchors>
+                <Scripts>
+                    <OnClick function="BananaMacroPresetButton_OnClick"/>
+                </Scripts>
+            </Button>
+            <Button name="BananaActionBarCleanupButton" inherits="BananaBlueButtonTemplate" text="动作条清空">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="BananaCVarsPresetButton" relativePoint="BOTTOMLEFT"/>
+                </Anchors>
+                <Scripts>
+                    <OnClick function="BananaActionBarCleanupButton_OnClick"/>
+                </Scripts>
+            </Button>
+            <Button name="BananaActionBarPresetButton" inherits="BananaBlueButtonTemplate" text="动作条预设">
+                <Anchors>
+                    <Anchor point="LEFT" relativeTo="BananaActionBarCleanupButton" relativePoint="RIGHT"/>
+                </Anchors>
+                <Scripts>
+                    <OnClick function="BananaActionBarPresetButton_OnClick"/>
+                </Scripts>
+            </Button>
+            <Button name="BananaActionBarCheckButton" inherits="BananaBlueButtonTemplate" text="动作条检查">
+                <Anchors>
+                    <Anchor point="LEFT" relativeTo="BananaActionBarPresetButton" relativePoint="RIGHT"/>
+                </Anchors>
+                <Scripts>
+                    <OnClick function="BananaActionBarCheckButton_OnClick"/>
+                </Scripts>
+            </Button>
+            <Button name="BananaChromieTimeButton" inherits="BananaBlueButtonTemplate" text="时空漫游">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="BananaActionBarCleanupButton" relativePoint="BOTTOMLEFT"/>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+                        local info = C_ChromieTime.GetChromieTimeExpansionOption(UnitChromieTimeID('player'))
+                        local name = info and info.name or NONE
+                        -- print(string.format(PARTY_PLAYER_CHROMIE_TIME_SELF_LOCATION, name))
+                        print('|A:ChromieTime-32x32:12:12|a', name)
+                    </OnClick>
+                </Scripts>
+            </Button>
+            <Button name="BananaWowTokenPriceButton" inherits="BananaBlueButtonTemplate" text="徽章价格">
+                <Anchors>
+                    <Anchor point="LEFT" relativeTo="BananaChromieTimeButton" relativePoint="RIGHT"/>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+                        C_WowTokenPublic.UpdateMarketPrice()
+                        -- print(TOKEN_FILTER_LABEL, GetMoneyString(C_WowTokenPublic.GetCurrentMarketPrice(), true))
+                        print('|A:tokens-WoW-generic-large:12:12|a', GetMoneyString(C_WowTokenPublic.GetCurrentMarketPrice(), true))
+                    </OnClick>
+                </Scripts>
+            </Button>
+            <Button name="BananaMovementSpeedButton" inherits="BananaBlueButtonTemplate" text="移速">
+                <Anchors>
+                    <Anchor point="LEFT" relativeTo="BananaWowTokenPriceButton" relativePoint="RIGHT"/>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+                        local c, r, f, s = GetUnitSpeed('player')
+                        c = c / 7 * 100
+                        r = r / 7 * 100
+                        f = f / 7 * 100
+                        s = s / 7 * 100
+                        print(string.format("curr %d, run %d, fly %d, swim %d", c, r, f, s))
+                    </OnClick>
+                </Scripts>
+            </Button>
+            <Button name="BananaInspectTargetButton" inherits="BananaBlueButtonTemplate" text="查看目标玩家">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="BananaChromieTimeButton" relativePoint="BOTTOMLEFT"/>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+                        InspectUnit("target")
+                    </OnClick>
+                </Scripts>
+            </Button>
+            <Button name="BananaClearWaypointButton" inherits="BananaBlueButtonTemplate" text="清除路点">
+                <Anchors>
+                    <Anchor point="LEFT" relativeTo="BananaInspectTargetButton" relativePoint="RIGHT"/>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+                        C_Map.ClearUserWaypoint()
+                    </OnClick>
+                </Scripts>
+            </Button>
+            <Button name="BananaAltFStackButton" inherits="BananaBlueButtonTemplate" text="/fstack">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="BananaInspectTargetButton" relativePoint="BOTTOMLEFT"/>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+                        LoadAddOnWithErrorHandling("Blizzard_DebugTools")
+                        FrameStackTooltip_ToggleDefaults()
+                    </OnClick>
+                </Scripts>
+            </Button>
+            <Button name="BananaAltReloadButton" inherits="BananaBlueButtonTemplate" text="/reload">
+                <Anchors>
+                    <Anchor point="LEFT" relativeTo="BananaAltFStackButton" relativePoint="RIGHT"/>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+                        ReloadUI()
+                    </OnClick>
+                </Scripts>
+            </Button>
+        </Frames>
+    </Frame>
+ </Ui>
