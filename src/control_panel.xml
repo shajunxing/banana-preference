@@ -18,7 +18,6 @@
         <!-- 参考ChatFrameMenuButton -->
 		<Size x="32" y="32"/>
 		<Anchors>
-			<!-- <Anchor point="BOTTOM" relativeTo="ChatFrameChannelButton" relativePoint="TOP" x="0" y="0"/> -->
 			<Anchor point="TOP" relativePoint="BOTTOM" x="0" y="0"/>
 		</Anchors>
 		<NormalTexture file="Interface\FriendsFrame\UI-FriendsList-Large-Up"/>

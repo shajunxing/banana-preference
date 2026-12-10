@@ -423,7 +423,7 @@ local function place_action(name, slot, warning)
         end
     end
     -- 然后物品，包括玩具
-    local item_id = GetItemInfoInstant(name)
+    local item_id = C_Item.GetItemInfoInstant(name)
     if item_id then
         C_Item.PickupItem(item_id)
         PlaceAction(slot)

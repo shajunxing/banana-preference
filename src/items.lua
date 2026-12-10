@@ -565,7 +565,8 @@ hooksecurefunc(
         scrollBox:ForEachFrame(
             function(button)
                 item_button_hide_all(button)
-                local skill_index = button:GetElementData().skillIndex
+                local skill_index = button:GetElementData().data.skillIndex
+                -- DevTools_Dump(button:GetElementData())
                 local item_link = GetTrainerServiceItemLink(skill_index)
                 on_item_load(
                     item_link,
