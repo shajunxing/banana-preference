@@ -1,5 +1,5 @@
 local function setup_crosshair(self, combat)
-    local r, g, b = 0, 0, 0
+    local r, g, b = 0.6, 0.6, 0.6
     local tl = 2 -- in minimal ui scale 65%, size 1 is not visible
     local tm = 2
     local th = 2
