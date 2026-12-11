@@ -27,6 +27,8 @@ function BananaCVarsPresetButton_OnClick(self, button, down)
             weatherDensity = '0',
             overrideArchive = '0', -- 反和谐
             rawMouseEnable = '0', -- 鼠标偶然乱晃问题 2020.07.23更新后如果为1那么右键不按下也会旋转屏幕
+            -- 关闭教程（流放者离岛）
+            showTutorials = '0',
             -- 自动拾取
             autoLootDefault = '1',
             -- 显示所有姓名板
